@@ -3,9 +3,29 @@ import QRCode from 'qrcode';
 import dbConnect from '@/lib/mongodb';
 import User, { IQRCode } from '@/models/User';
 
+function normalizeQRCodeId(rawId: unknown): string {
+  if (!rawId) {
+    return '';
+  }
+
+  if (typeof rawId === 'string') {
+    return rawId;
+  }
+
+  if (
+    typeof rawId === 'object' &&
+    'toString' in rawId &&
+    typeof (rawId as { toString: unknown }).toString === 'function'
+  ) {
+    return (rawId as { toString: () => string }).toString();
+  }
+
+  return String(rawId);
+}
+
 function serializeQRCode(qr: IQRCode) {
   return {
-    _id: qr._id?.toString() ?? '',
+    _id: normalizeQRCodeId(qr._id),
     title: qr.title,
     content: qr.content,
     qrCodeImage: qr.qrCodeImage,
@@ -85,7 +105,10 @@ export async function DELETE(request: NextRequest) {
       user.qrCodes = [];
     }
 
-    user.qrCodes = user.qrCodes.filter((qr) => qr._id?.toString() !== qrCodeId);
+    user.qrCodes = user.qrCodes.filter((qr: IQRCode) => {
+      const id = normalizeQRCodeId(qr._id);
+      return id !== qrCodeId;
+    });
     await user.save();
 
     return NextResponse.json({ message: 'QR kod uspješno obrisan!' }, { status: 200 });

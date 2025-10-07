@@ -71,31 +71,6 @@ export default function Home() {
     }
   }, [user]);
 
-  // Funkcija za osvježavanje korisničkih podataka
-  const refreshUserData = async () => {
-    if (!user) {
-      console.log('No user to refresh');
-      return;
-    }
-    
-    console.log('Refreshing user data for:', user.id);
-    
-    try {
-      const response = await fetch(`/api/user?userId=${user.id}`);
-      console.log('Refresh response:', response.status);
-      
-      if (response.ok) {
-        const data = await response.json();
-        console.log('Refreshed user data:', data.user);
-        setUser(data.user);
-      } else {
-        console.error('Failed to refresh user data:', response.status);
-      }
-    } catch (err) {
-      console.error('Error refreshing user data:', err);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -126,6 +101,7 @@ export default function Home() {
       setUser(data.user);
       setFormData({ name: '', email: '', password: '' });
     } catch (err) {
+      console.error('Login/register request failed:', err);
       setError('Greška pri povezivanju sa serverom');
     } finally {
       setLoading(false);
@@ -174,6 +150,7 @@ export default function Home() {
         setUser(updatedUser);
       }
     } catch (err) {
+      console.error('QR code creation failed:', err);
       setError('Greška pri povezivanju sa serverom');
     } finally {
       setLoading(false);
@@ -209,6 +186,7 @@ export default function Home() {
         qrCodes: (user.qrCodes || []).filter((qr) => qr._id !== qrCodeId),
       });
     } catch (err) {
+      console.error('QR code deletion failed:', err);
       setError('Greška pri povezivanju sa serverom');
     }
   };

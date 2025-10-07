@@ -1,6 +1,43 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import User from '@/models/User';
+import User, { IQRCode } from '@/models/User';
+
+type SerializedQRCode = {
+  _id: string;
+  title: string;
+  content: string;
+  qrCodeImage: string;
+  createdAt: string;
+};
+
+type QRSubdocument = Omit<IQRCode, '_id' | 'createdAt'> & {
+  _id?: unknown;
+  createdAt: Date | string;
+};
+
+function serializeQRCode(qr: QRSubdocument): SerializedQRCode {
+  const rawId = qr._id;
+  let idValue = '';
+
+  if (typeof rawId === 'string') {
+    idValue = rawId;
+  } else if (rawId && typeof rawId === 'object' && 'toString' in rawId) {
+    idValue = (rawId as { toString: () => string }).toString();
+  }
+
+  const createdAtValue =
+    qr.createdAt instanceof Date
+      ? qr.createdAt.toISOString()
+      : new Date(qr.createdAt).toISOString();
+
+  return {
+    _id: idValue,
+    title: qr.title,
+    content: qr.content,
+    qrCodeImage: qr.qrCodeImage,
+    createdAt: createdAtValue,
+  };
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,13 +62,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Serialize subdocuments for JSON
-    const qrCodes = (user.qrCodes || []).map((qr: any) => ({
-      _id: qr._id.toString(),
-      title: (qr as any).title,
-      content: (qr as any).content,
-      qrCodeImage: (qr as any).qrCodeImage,
-      createdAt: (qr as any).createdAt.toISOString(),
-    }));
+    const qrCodes = (user.qrCodes ?? []).map((qr: IQRCode) =>
+      serializeQRCode(qr as QRSubdocument)
+    );
     return NextResponse.json(
       {
         user: {
@@ -43,7 +76,7 @@ export async function GET(request: NextRequest) {
       },
       { status: 200 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error('Get user error:', error);
     return NextResponse.json(
       { error: 'Greška pri dohvaćanju korisnika' },
